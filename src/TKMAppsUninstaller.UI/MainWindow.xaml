@@ -1,0 +1,953 @@
+<Window x:Class="TKMAppsUninstaller.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:TKMAppsUninstaller.UI.ViewModels"
+        Title="TKM Apps Uninstaller"
+        Icon="Resources/app.ico"
+        Height="700"
+        Width="1125"
+        MinHeight="680"
+        MinWidth="1125"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        Background="{DynamicResource AppBgBrush}">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- 1. Chrome: brand, tabs, search -->
+            <RowDefinition Height="Auto"/> <!-- 2. Identification band + column labels -->
+            <RowDefinition Height="*"/>    <!-- 3. Application list card -->
+            <RowDefinition Height="Auto"/> <!-- 4. Action bar -->
+            <RowDefinition Height="Auto"/> <!-- 5. Status bar -->
+        </Grid.RowDefinitions>
+
+        <!-- ============================================================
+             1. TOP CHROME
+             ============================================================ -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource ChromeBgBrush}"
+                BorderBrush="{DynamicResource ChromeBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand -->
+                <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" ClipToBounds="True">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="Resources/app.png" Width="32" Height="32"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                    <TextBlock FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <Run Text="TKM " Foreground="{DynamicResource BrandBrush}"/>
+                        <Run Text="Apps Uninstaller" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </TextBlock>
+
+                    <Border Width="1" Height="22" Margin="14,0,14,0"
+                            Background="{DynamicResource BorderBrush}"
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+
+                    <!-- Category tabs -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
+                        <RadioButton GroupName="Categories"
+                                     Style="{StaticResource CategoryTab}"
+                                     Tag="{StaticResource IconUser}"
+                                     Content="{Binding Loc[TabUser]}"
+                                     Command="{Binding SelectCategoryCommand}"
+                                     CommandParameter="Usuário"
+                                     IsChecked="True"
+                                     Margin="0,0,2,0"/>
+
+                        <RadioButton GroupName="Categories"
+                                     Style="{StaticResource CategoryTab}"
+                                     Tag="{StaticResource IconStore}"
+                                     Content="{Binding Loc[TabStore]}"
+                                     Command="{Binding SelectCategoryCommand}"
+                                     CommandParameter="Apps da Loja"
+                                     Margin="0,0,2,0"/>
+
+                        <RadioButton GroupName="Categories"
+                                     Style="{StaticResource CategoryTab}"
+                                     Tag="{StaticResource IconExtension}"
+                                     Content="{Binding Loc[TabExtensions]}"
+                                     Command="{Binding SelectCategoryCommand}"
+                                     CommandParameter="Remover Extensão"
+                                     Margin="0,0,2,0"/>
+
+                        <RadioButton GroupName="Categories"
+                                     Style="{StaticResource CategoryTab}"
+                                     Tag="{StaticResource IconRefresh}"
+                                     Content="{Binding Loc[TabUpdates]}"
+                                     Command="{Binding UpdateAppsCommand}"
+                                     Margin="0,0,2,0"/>
+
+                        <RadioButton GroupName="Categories"
+                                     Style="{StaticResource CategoryTab}"
+                                     Tag="{StaticResource IconInfo}"
+                                     Content="{Binding Loc[AboutApp]}"
+                                     Command="{Binding AboutAppCommand}"/>
+
+                        <TextBlock VerticalAlignment="Center"
+                                   Margin="4,0,8,0"
+                                   ToolTip="{Binding Loc[SupportTooltip]}">
+                            <Hyperlink NavigateUri="https://ko-fi.com/tikemem"
+                                       RequestNavigate="OnKofiNavigate"
+                                       Foreground="#E11D48"
+                                       TextDecorations="None">
+                                <Run Text="♥" FontSize="24" FontWeight="Bold"/>
+                            </Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </StackPanel>
+                </Border>
+
+                <!-- Search and controls -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid Width="190" Margin="0,0,8,0">
+                        <TextBox Style="{StaticResource SearchTextBoxStyle}"
+                                 Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Path Data="{StaticResource IconSearch}"
+                              Style="{StaticResource LucideIconPath}"
+                              Width="14" Height="14"
+                              Stroke="{DynamicResource TextMutedBrush}"
+                              HorizontalAlignment="Left"
+                              Margin="11,0,0,0"
+                              IsHitTestVisible="False"/>
+                        <TextBlock Text="{Binding Loc[SearchPlaceholder], Mode=OneWay}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Margin="32,0,0,0"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SearchQuery}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <ComboBox ItemsSource="{Binding Loc.AvailableLanguages}"
+                              SelectedItem="{Binding Loc.SelectedLanguage, Mode=TwoWay}"
+                              Height="34" Width="132"
+                              Margin="0,0,8,0">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding CountryFlag}" FontWeight="Bold" FontSize="10.5"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,7,0"/>
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="12"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button Style="{StaticResource HeaderIconButton}"
+                            Command="{Binding ToggleThemeCommand}"
+                            Margin="0,0,6,0"
+                            ToolTip="{Binding Loc[TipTheme], Mode=OneWay}">
+                        <Path>
+                            <Path.Style>
+                                <Style TargetType="Path" BasedOn="{StaticResource LucideIconPath}">
+                                    <Setter Property="Width" Value="15"/>
+                                    <Setter Property="Height" Value="15"/>
+                                    <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}"/>
+                                    <Setter Property="Data" Value="{StaticResource IconSun}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
+                                            <Setter Property="Data" Value="{StaticResource IconMoon}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Path.Style>
+                        </Path>
+                    </Button>
+
+                    <Button Style="{StaticResource HeaderIconButton}"
+                            Command="{Binding RefreshCommand}"
+                            ToolTip="{Binding Loc[TipRefresh], Mode=OneWay}">
+                        <Path Data="{StaticResource IconRefresh}"
+                              Style="{StaticResource LucideIconPath}"
+                              Width="15" Height="15"
+                              Stroke="{DynamicResource TextSecondaryBrush}"/>
+                    </Button>
+
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================
+             2. IDENTIFICATION BAND
+             ============================================================ -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource ChromeBandBrush}"
+                BorderBrush="{DynamicResource ChromeBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="18,11">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="34"/>  <!-- Master checkbox -->
+                    <ColumnDefinition Width="40"/>  <!-- Section icon -->
+                    <ColumnDefinition Width="*"/>   <!-- Title + count -->
+                    <ColumnDefinition Width="160"/> <!-- VERSÃO -->
+                    <ColumnDefinition Width="105"/> <!-- DATA -->
+                    <ColumnDefinition Width="100"/> <!-- TAMANHO -->
+                    <ColumnDefinition Width="78"/>  <!-- Row actions -->
+                </Grid.ColumnDefinitions>
+
+                <CheckBox Grid.Column="0"
+                          Style="{StaticResource ModernCheckBox}"
+                          IsChecked="{Binding IsAllSelected, Mode=TwoWay}"
+                          VerticalAlignment="Center"/>
+
+                <Border Grid.Column="1"
+                        Width="30" Height="30"
+                        CornerRadius="8"
+                        Background="{DynamicResource BrandBrush}"
+                        VerticalAlignment="Center">
+                    <Path Data="{StaticResource IconGrid}"
+                          Style="{StaticResource LucideIconPath}"
+                          Width="15" Height="15"
+                          Stroke="{DynamicResource OnBrandBrush}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"/>
+                </Border>
+
+                <Grid Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="104"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CategoryHeaderTitle, Mode=OneWay}"
+                                   FontSize="14.5" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding VisibleAppsCountText, Mode=OneWay}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,1,0,0"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              Style="{StaticResource HeaderSortComboBox}"
+                              ItemsSource="{Binding SortOptions}"
+                              SelectedItem="{Binding SelectedSort}"
+                              Height="32"
+                              Margin="0,0,8,0"
+                              VerticalContentAlignment="Center"
+                              FontSize="12.5"/>
+                </Grid>
+
+                <TextBlock Grid.Column="3"
+                           Style="{StaticResource ColumnLabel}"
+                           Text="{Binding Loc[ColVersion], Mode=OneWay}"/>
+
+                <TextBlock Grid.Column="4"
+                           Style="{StaticResource ColumnLabel}"
+                           Text="{Binding Loc[ColDate], Mode=OneWay}"/>
+
+                <TextBlock Grid.Column="5"
+                           Style="{StaticResource ColumnLabel}"
+                           Text="{Binding Loc[ColSize], Mode=OneWay}"/>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================
+             3. APPLICATION LIST
+             ============================================================ -->
+        <Border Grid.Row="2"
+                Margin="14,12,14,10"
+                Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.10" Color="#000000"/>
+            </Border.Effect>
+
+            <ListBox ItemsSource="{Binding FilteredApps}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     Margin="1"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.CanContentScroll="True"
+                     ScrollViewer.IsDeferredScrollingEnabled="False"
+                     VirtualizingStackPanel.IsVirtualizing="True"
+                     VirtualizingStackPanel.VirtualizationMode="Recycling">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0"/>
+                        <Setter Property="Background" Value="{DynamicResource RowBgBrush}"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Grid>
+                                        <Border x:Name="rowBg" Background="{TemplateBinding Background}" SnapsToDevicePixels="True"/>
+                                        <Border x:Name="accent"
+                                                Width="3"
+                                                HorizontalAlignment="Left"
+                                                Background="{DynamicResource BrandBrush}"
+                                                Visibility="Collapsed"/>
+                                        <ContentPresenter HorizontalAlignment="Stretch"
+                                                          VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="rowBg" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="rowBg" Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
+                                            <Setter TargetName="accent" Property="Visibility" Value="Visible"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{DynamicResource BorderLightBrush}"
+                                BorderThickness="0,0,0,1"
+                                Padding="15,0"
+                                Height="56"
+                                Background="Transparent">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="34"/>  <!-- Checkbox -->
+                                    <ColumnDefinition Width="40"/>  <!-- App icon -->
+                                    <ColumnDefinition Width="*"/>   <!-- Name + publisher -->
+                                    <ColumnDefinition Width="160"/> <!-- Version -->
+                                    <ColumnDefinition Width="105"/> <!-- Date -->
+                                    <ColumnDefinition Width="100"/> <!-- Size -->
+                                    <ColumnDefinition Width="78"/>  <!-- Actions -->
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox Grid.Column="0"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                          VerticalAlignment="Center"/>
+
+                                <!-- Real icon or avatar fallback -->
+                                <Grid Grid.Column="1" Width="32" Height="32" VerticalAlignment="Center">
+                                    <Border CornerRadius="8" Background="{Binding AvatarBgBrush}">
+                                        <TextBlock Text="{Binding InitialLetter}"
+                                                   Foreground="{Binding AvatarTextBrush}"
+                                                   FontWeight="Bold"
+                                                   FontSize="13"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <Border CornerRadius="8"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            Visibility="{Binding HasAppIcon, Converter={StaticResource BoolToVisConverter}}">
+                                        <Image Source="{Binding AppIcon}" Width="24" Height="24"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Name, category tag, publisher -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,14,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="520"
+                                                   VerticalAlignment="Center"/>
+                                        <Border Background="{DynamicResource TagBgBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="5"
+                                                Padding="6,1"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CategoryTag}"
+                                                       FontSize="9.5"
+                                                       Foreground="{DynamicResource TagTextBrush}"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Publisher}"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="3"
+                                           Text="{Binding DisplayVersion}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Right"
+                                           TextTrimming="CharacterEllipsis"/>
+
+                                <TextBlock Grid.Column="4"
+                                           Text="{Binding FormattedDate}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Right"/>
+
+                                <TextBlock Grid.Column="5"
+                                           Text="{Binding FormattedSize}"
+                                           FontWeight="SemiBold"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Right"/>
+
+                                <StackPanel Grid.Column="6"
+                                            Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center">
+                                    <!-- More options -->
+                                    <Button Style="{StaticResource RowIconButton}"
+                                            Click="OnRowMoreClick"
+                                            Margin="0,0,2,0"
+                                            ToolTip="{Binding DataContext.Loc[TipMore], Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <Path Data="{StaticResource IconMore}">
+                                            <Path.Style>
+                                                <Style TargetType="Path" BasedOn="{StaticResource LucideIconPath}">
+                                                    <Setter Property="Width" Value="15"/>
+                                                    <Setter Property="Height" Value="15"/>
+                                                    <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                            <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{Binding DataContext.Loc[BtnQuietUninstall], Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          Command="{Binding DataContext.QuietUninstallCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                <MenuItem Header="{Binding DataContext.Loc[BtnNormalUninstall], Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          Command="{Binding DataContext.NormalUninstallCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                <Separator/>
+                                                <MenuItem Header="{Binding DataContext.Loc[BtnLeftoverCleaner], Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          Command="{Binding DataContext.ScanLeftoversCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                <MenuItem Header="{Binding DataContext.Loc[MenuOpenFolder], Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          Command="{Binding DataContext.OpenInstallLocationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          CommandParameter="{Binding}"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+
+                                    <!-- Quick uninstall -->
+                                    <Button Style="{StaticResource RowDangerButton}"
+                                            Command="{Binding DataContext.UninstallSingleAppCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="{Binding DataContext.Loc[TipUninstall], Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <Path Data="{StaticResource IconTrash}">
+                                            <Path.Style>
+                                                <Style TargetType="Path" BasedOn="{StaticResource LucideIconPath}">
+                                                    <Setter Property="Width" Value="15"/>
+                                                    <Setter Property="Height" Value="15"/>
+                                                    <Setter Property="Stroke" Value="{DynamicResource BrandBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                            <Setter Property="Stroke" Value="{DynamicResource OnBrandBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- ============================================================
+             4. ACTION BAR
+             ============================================================ -->
+        <Border Grid.Row="3"
+                Background="{DynamicResource ChromeBgBrush}"
+                BorderBrush="{DynamicResource ChromeBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        CornerRadius="8"
+                        Padding="8,4,11,4"
+                        Background="{DynamicResource BrandSoftBrush}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="16" Height="16"
+                                CornerRadius="8"
+                                Background="{DynamicResource BrandBrush}"
+                                Margin="0,0,7,0"
+                                VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconInfo}"
+                                  Style="{StaticResource LucideIconPath}"
+                                  Width="10" Height="10"
+                                  Stroke="{DynamicResource OnBrandBrush}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock FontSize="11.5" VerticalAlignment="Center">
+                            <Run Text="{Binding SelectedAppsCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource BrandBrush}"/>
+                            <Run Text="{Binding Loc[Selected], Mode=OneWay}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <Run Text="  •  " Foreground="{DynamicResource TextMutedBrush}"/>
+                            <Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource BrandButton}"
+                            Margin="0,0,8,0"
+                            Command="{Binding UpdateSelectedAppsCommand}"
+                            Visibility="{Binding IsUpdateMode, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconRefresh}"
+                                  Style="{StaticResource LucideIconPath}"
+                                  Width="14" Height="14"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Margin="0,0,7,0"/>
+                            <TextBlock Style="{StaticResource ButtonLabel}"
+                                       Text="Atualizar selecionados"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource NeutralButton}"
+                            Margin="0,0,8,0"
+                            Command="{Binding QuietUninstallCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconBolt}"
+                                  Style="{StaticResource LucideIconPath}"
+                                  Width="14" Height="14"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Margin="0,0,7,0"/>
+                            <TextBlock Style="{StaticResource ButtonLabel}"
+                                       Text="{Binding Loc[BtnQuietUninstall], Mode=OneWay}"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource BrandOutlineButton}"
+                            Margin="0,0,8,0"
+                            Command="{Binding NormalUninstallCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconTrash}"
+                                  Style="{StaticResource LucideIconPath}"
+                                  Width="14" Height="14"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Margin="0,0,7,0"/>
+                            <TextBlock Style="{StaticResource ButtonLabel}"
+                                       Text="{Binding Loc[BtnNormalUninstall], Mode=OneWay}"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource BrandButton}"
+                            Command="{Binding ScanLeftoversCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconSparkles}"
+                                  Style="{StaticResource LucideIconPath}"
+                                  Width="14" Height="14"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Margin="0,0,7,0"/>
+                            <TextBlock Style="{StaticResource ButtonLabel}"
+                                       Text="{Binding Loc[BtnLeftoverCleaner], Mode=OneWay}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================
+             5. STATUS BAR
+             ============================================================ -->
+        <Border Grid.Row="4"
+                Background="{DynamicResource StatusBarBrush}"
+                BorderBrush="{DynamicResource ChromeBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0"
+                            Orientation="Horizontal"
+                            Margin="0,0,0,5"
+                            Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisConverter}}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource BrandBrush}" Opacity="0.25" Margin="0,0,3,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.25" To="1" Duration="0:0:0.65" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource BrandBrush}" Opacity="0.25" Margin="0,0,3,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.25" To="1" Duration="0:0:0.65" BeginTime="0:0:0.18" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource BrandBrush}" Opacity="0.25">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.25" To="1" Duration="0:0:0.65" BeginTime="0:0:0.36" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                    </StackPanel>
+                    <TextBlock Text="Registro: " FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding RegistryEngineStatus}" FontSize="10.5" Foreground="{DynamicResource BrandBrush}" Margin="0,0,18,0"/>
+                    <TextBlock Text="Apps da Loja: " FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding StoreEngineStatus}" FontSize="10.5" Foreground="{DynamicResource BrandBrush}" Margin="0,0,18,0"/>
+                    <TextBlock Text="Extensões: " FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding ExtensionEngineStatus}" FontSize="10.5" Foreground="{DynamicResource BrandBrush}"/>
+                </StackPanel>
+
+                <ProgressBar Grid.Row="1"
+                             Height="3"
+                             Margin="0,0,0,5"
+                             Minimum="0"
+                             Maximum="{Binding ProgressMax}"
+                             Value="{Binding ProgressCurrent}"
+                             Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVisConverter}}"/>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="6" Height="6"
+                                 Fill="{DynamicResource SuccessBrush}"
+                                 Margin="0,0,8,0"
+                                 VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding StatusText, Mode=OneWay}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Atualizando inventário..."
+                                   FontSize="11"
+                                   Foreground="{DynamicResource BrandBrush}"
+                                   Margin="8,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="TKM Apps Uninstaller"
+                                   FontSize="10.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Text="  ·  " FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock Text="Powerful · Fast · Secure"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================
+             CENTRAL LOADING INDICATOR
+             ============================================================ -->
+        <Grid Grid.RowSpan="5"
+              Panel.ZIndex="40"
+              Background="Transparent"
+              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                        <Ellipse Width="13" Height="13" Fill="{DynamicResource BrandBrush}" Opacity="0.25" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.25" To="1" Duration="0:0:0.7" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Ellipse Width="13" Height="13" Fill="{DynamicResource BrandBrush}" Opacity="0.25" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.25" To="1" Duration="0:0:0.7" BeginTime="0:0:0.18" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Ellipse Width="13" Height="13" Fill="{DynamicResource BrandBrush}" Opacity="0.25">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.25" To="1" Duration="0:0:0.7" BeginTime="0:0:0.36" AutoReverse="True" RepeatBehavior="Forever"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+            </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- ============================================================
+             LEFTOVERS MODAL
+             ============================================================ -->
+        <Grid Grid.RowSpan="5"
+              Background="{DynamicResource OverlayBrush}"
+              Visibility="{Binding ShowLeftoversDialog, Converter={StaticResource BoolToVisConverter}}">
+            <Border Background="{DynamicResource ModalBgBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Width="740"
+                    MaxHeight="560"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.28" Color="#000000"/>
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Modal header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0"
+                                Width="34" Height="34"
+                                CornerRadius="9"
+                                Background="{DynamicResource BrandBrush}"
+                                VerticalAlignment="Center"
+                                Margin="0,0,12,0">
+                            <Path Data="{StaticResource IconSparkles}"
+                                  Style="{StaticResource LucideIconPath}"
+                                  Width="16" Height="16"
+                                  Stroke="{DynamicResource OnBrandBrush}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Loc[LeftoverTitle], Mode=OneWay}"
+                                       FontSize="16" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding Loc[LeftoverDesc], Mode=OneWay}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,3,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Items -->
+                    <Border Grid.Row="1"
+                            Background="{DynamicResource AppBgBrush}"
+                            CornerRadius="9"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            Margin="0,0,0,16"
+                            Padding="4">
+                        <ListBox ItemsSource="{Binding CurrentLeftoversVm.Items}"
+                                 Background="Transparent"
+                                 BorderThickness="0">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="bd" Background="Transparent" CornerRadius="6">
+                                                    <ContentPresenter HorizontalAlignment="Stretch"
+                                                                      VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="bd" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="10,9"
+                                            BorderBrush="{DynamicResource BorderLightBrush}"
+                                            BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <CheckBox Grid.Column="0"
+                                                      Style="{StaticResource ModernCheckBox}"
+                                                      IsChecked="{Binding IsSelected}"
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,10,0"/>
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Path}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontSize="10.5"
+                                                           Foreground="{DynamicResource TextMutedBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,2,0,0"/>
+                                            </StackPanel>
+
+                                            <Border Grid.Column="2"
+                                                    Background="{DynamicResource BrandSoftBrush}"
+                                                    CornerRadius="5"
+                                                    Padding="7,2"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding ItemType}"
+                                                           FontSize="10"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource BrandBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <!-- Modal footer -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding CurrentLeftoversVm.StatusMessage}"
+                                   VerticalAlignment="Center"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource BrandBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,0,12,0"/>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Style="{StaticResource NeutralButton}"
+                                    Width="86"
+                                    Command="{Binding CloseLeftoversDialogCommand}"
+                                    Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource ButtonLabel}"
+                                           Text="{Binding Loc[Close], Mode=OneWay}"/>
+                            </Button>
+                            <Button Style="{StaticResource BrandButton}"
+                                    Command="{Binding CurrentLeftoversVm.CleanSelectedCommand}">
+                                <TextBlock Style="{StaticResource ButtonLabel}"
+                                           Text="{Binding Loc[DeleteSelectedLeftovers], Mode=OneWay}"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
