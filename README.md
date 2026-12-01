@@ -66,6 +66,16 @@ A pesquisa pode filtrar por nome, editor ou local de instalação. A lista tamb�
   - Deutsch
   - 日本語
   - Português de Portugal
+  
+## Capturas de tela
+
+### Tema escuro
+
+![TKM Apps Uninstaller - tema escuro](images/dark-theme.png)
+
+### Tema claro
+
+![TKM Apps Uninstaller - tema claro](images/light-theme.png)
 
 ## Estrutura do projeto
 
