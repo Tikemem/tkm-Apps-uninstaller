@@ -1,10 +1,17 @@
 # TKM Apps Uninstaller
 
+**Versão 1.0.1**
+
 O **TKM Apps Uninstaller** é um aplicativo WPF para Windows, desenvolvido em C# com .NET 8, que permite localizar, filtrar, atualizar e remover programas instalados.
 
 O projeto também identifica extensões de navegadores e permite removê-las individualmente, com confirmação do usuário.
 
 ## Recursos
+
+### Novidades da versão 1.0.1
+
+- Versão do aplicativo atualizada para 1.0.1.
+- Versão exibida na janela **Sobre o aplicativo** alinhada em todos os idiomas disponíveis.
 
 ### Programas instalados
 
@@ -66,16 +73,6 @@ A pesquisa pode filtrar por nome, editor ou local de instalação. A lista tamb�
   - Deutsch
   - 日本語
   - Português de Portugal
-  
-## Capturas de tela
-
-### Tema escuro
-
-![TKM Apps Uninstaller - tema escuro](images/dark-theme.png)
-
-### Tema claro
-
-![TKM Apps Uninstaller - tema claro](images/light-theme.png)
 
 ## Estrutura do projeto
 
@@ -84,7 +81,6 @@ TKMAppsUninstaller/
 ├── TKMAppsUninstaller.sln
 ├── build.bat
 ├── run.bat
-├── LICENSE
 ├── nuget.config
 ├── README.md
 └── src/
@@ -105,6 +101,8 @@ TKMAppsUninstaller/
         ├── app.manifest
         └── TKMAppsUninstaller.UI.csproj
 ```
+
+A pasta `bin` da UI pode conter a saída Release final. As pastas `obj` e as demais saídas intermediárias de compilação não fazem parte do código-fonte e podem ser recriadas pelo processo de build.
 
 ## Como executar
 

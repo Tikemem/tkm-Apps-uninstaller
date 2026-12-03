@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Win32;
 
 namespace TKMAppsUninstaller.Core.Models;
 
@@ -25,6 +26,9 @@ public class LeftoverItem
     public string Description { get; init; } = string.Empty;
     public bool IsSelected { get; set; } = true;
     public long SizeBytes { get; init; }
+    public string? RegistryKeyPath { get; init; }
+    public string? ValueName { get; init; }
+    public RegistryView? RegistryView { get; init; }
 
     public string FormattedSize
     {
@@ -45,6 +49,9 @@ public class UninstallResult
     public required InstalledApp App { get; init; }
     public bool Success { get; set; }
     public bool IsMissingExecutable { get; set; }
+    public bool WasCancelledByUser { get; set; }
+    public bool StillInstalled { get; set; }
+    public bool RequiresForcedCleanup { get; set; }
     public int? ExitCode { get; set; }
     public string? ErrorMessage { get; set; }
     public TimeSpan Duration { get; set; }

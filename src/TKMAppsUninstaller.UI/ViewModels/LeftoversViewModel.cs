@@ -54,7 +54,8 @@ public class LeftoversViewModel : ObservableObject
         StatusMessage = "Excluindo resíduos selecionados...";
 
         var toRemove = Items.Where(i => i.IsSelected).ToList();
-        var deletedCount = 0;
+        var deletedItems = new System.Collections.Generic.List<LeftoverItem>();
+        var failedCount = 0;
 
         await Task.Run(() =>
         {
@@ -62,19 +63,25 @@ public class LeftoversViewModel : ObservableObject
             {
                 if (LeftoverScanner.DeleteLeftover(item, out _))
                 {
-                    deletedCount++;
+                    deletedItems.Add(item);
+                }
+                else
+                {
+                    failedCount++;
                 }
             }
         });
 
-        // Remove from list
-        foreach (var item in toRemove)
+        // Remove da lista apenas os itens efetivamente excluídos
+        foreach (var item in deletedItems)
         {
             Items.Remove(item);
         }
 
         IsCleaning = false;
-        StatusMessage = $"{deletedCount} itens residuais removidos com sucesso!";
+        StatusMessage = failedCount == 0
+            ? $"{deletedItems.Count} item(ns) residual(is) removido(s) com sucesso!"
+            : $"{deletedItems.Count} removido(s); {failedCount} não puderam ser excluídos (em uso ou sem permissão).";
         OnPropertyChanged(nameof(SelectedCount));
     }
 }

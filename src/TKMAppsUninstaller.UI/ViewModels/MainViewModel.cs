@@ -514,7 +514,7 @@ public class MainViewModel : ObservableObject
         IsBusy = true;
         StatusText = $"Desinstalando {item.DisplayName}...";
 
-        var result = await _uninstaller.UninstallAsync(item.Model, quiet: item.CanQuietUninstall);
+        var result = await _uninstaller.UninstallAsync(item.Model, quiet: false);
         IsBusy = false;
 
         if (result.Success)
@@ -556,6 +556,10 @@ public class MainViewModel : ObservableObject
 
             await LoadAppsAsync();
         }
+        else if (result.WasCancelledByUser)
+        {
+            StatusText = "Desinstalação cancelada pelo usuário.";
+        }
         else if (result.IsMissingExecutable)
         {
             var cleanOrphan = AppDialog.Confirm(
@@ -575,6 +579,30 @@ public class MainViewModel : ObservableObject
             else
             {
                 StatusText = "Operação cancelada.";
+            }
+        }
+        else if (result.RequiresForcedCleanup)
+        {
+            var forceRemove = AppDialog.Confirm(
+                "Remoção Forçada",
+                $"O desinstalador de '{item.DisplayName}' falhou ou não concluiu a remoção.\n\n" +
+                $"Detalhes: {result.ErrorMessage}\n\n" +
+                "Deseja executar a Remoção Forçada (encerrar processos, remover a entrada do Registro e buscar todos os arquivos e chaves residuais)?",
+                "Forçar Remoção",
+                "Cancelar",
+                DialogKind.Warning);
+
+            if (forceRemove)
+            {
+                UninstallationService.TerminateLockingAppProcesses(item.Model);
+                LeftoverScanner.DeleteUninstallEntry(item.Model);
+                StatusText = $"Remoção forçada aplicada a '{item.DisplayName}'. Varrendo resíduos...";
+                await ScanLeftoversForAppsAsync(new[] { item.Model });
+                await LoadAppsAsync();
+            }
+            else
+            {
+                StatusText = "Falha na desinstalação.";
             }
         }
         else
@@ -742,6 +770,7 @@ public class MainViewModel : ObservableObject
 
         var uninstalledSuccessfully = new List<AppItemViewModel>();
         var orphanedApps = new List<AppItemViewModel>();
+        var failedApps = new List<(AppItemViewModel Item, UninstallResult Result)>();
 
         for (int i = 0; i < selected.Count; i++)
         {
@@ -758,10 +787,59 @@ public class MainViewModel : ObservableObject
             {
                 orphanedApps.Add(appItem);
             }
+            else if (!result.WasCancelledByUser)
+            {
+                failedApps.Add((appItem, result));
+            }
         }
 
         ShowProgress = false;
         IsBusy = false;
+
+        // Se o modo silencioso falhou para alguns programas, oferece fallback automático para o modo padrão
+        if (quiet && failedApps.Count > 0)
+        {
+            var names = string.Join("\n• ", failedApps.Select(f => f.Item.DisplayName));
+            var retryStandard = AppDialog.Confirm(
+                "Modo Silencioso Indisponível",
+                $"{failedApps.Count} aplicativo(s) não puderam ser removidos no modo silencioso:\n\n• {names}\n\nDeseja tentar removê-los no modo padrão (interativo)?",
+                "Tentar Padrão",
+                "Pular",
+                DialogKind.Warning);
+
+            if (retryStandard)
+            {
+                IsBusy = true;
+                ShowProgress = true;
+                ProgressMax = failedApps.Count;
+                ProgressCurrent = 0;
+
+                var remainingFailed = new List<(AppItemViewModel Item, UninstallResult Result)>();
+                foreach (var (appItem, _) in failedApps)
+                {
+                    ProgressCurrent++;
+                    StatusText = $"[{ProgressCurrent}/{failedApps.Count}] Tentando modo padrão: {appItem.DisplayName}...";
+
+                    var stdResult = await _uninstaller.UninstallAsync(appItem.Model, quiet: false);
+                    if (stdResult.Success)
+                    {
+                        uninstalledSuccessfully.Add(appItem);
+                    }
+                    else if (stdResult.IsMissingExecutable)
+                    {
+                        orphanedApps.Add(appItem);
+                    }
+                    else if (!stdResult.WasCancelledByUser)
+                    {
+                        remainingFailed.Add((appItem, stdResult));
+                    }
+                }
+
+                failedApps = remainingFailed;
+                ShowProgress = false;
+                IsBusy = false;
+            }
+        }
 
         if (orphanedApps.Count > 0)
         {
@@ -782,13 +860,34 @@ public class MainViewModel : ObservableObject
             }
         }
 
-        StatusText = $"Concluído: {uninstalledSuccessfully.Count} de {selected.Count} processados com sucesso.";
+        if (failedApps.Count > 0)
+        {
+            var failedNames = string.Join("\n• ", failedApps.Select(f => f.Item.DisplayName));
+            var forceBatch = AppDialog.Confirm(
+                "Remoção Forçada",
+                $"{failedApps.Count} aplicativo(s) não foram removidos pelo desinstalador nativo:\n\n• {failedNames}\n\nDeseja executar a Remoção Forçada (remover as entradas do Registro e buscar os arquivos e chaves residuais)?",
+                "Forçar Remoção",
+                "Ignorar",
+                DialogKind.Warning);
+
+            if (forceBatch)
+            {
+                foreach (var (appItem, _) in failedApps)
+                {
+                    UninstallationService.TerminateLockingAppProcesses(appItem.Model);
+                    LeftoverScanner.DeleteUninstallEntry(appItem.Model);
+                    uninstalledSuccessfully.Add(appItem);
+                }
+            }
+        }
+
+        StatusText = $"Concluído: {uninstalledSuccessfully.Count} de {selected.Count} processado(s) com sucesso.";
 
         if (uninstalledSuccessfully.Count > 0)
         {
             var checkLeftovers = AppDialog.Confirm(
                 "Limpeza de Resíduos",
-                $"{uninstalledSuccessfully.Count} aplicativo(s) foram desinstalados.\n\nDeseja realizar a varredura de resíduos (arquivos e chaves órfãs)?",
+                $"{uninstalledSuccessfully.Count} aplicativo(s) foram processados.\n\nDeseja realizar a varredura profunda de resíduos (arquivos, pastas e chaves órfãs)?",
                 "Verificar",
                 "Agora não");
 
@@ -817,12 +916,17 @@ public class MainViewModel : ObservableObject
         var leftoverVm = new LeftoversViewModel();
         CurrentLeftoversVm = leftoverVm;
 
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var app in apps)
         {
             var items = await _leftoverScanner.ScanLeftoversAsync(app);
             foreach (var item in items)
             {
-                leftoverVm.Items.Add(item);
+                var dedupKey = $"{item.ItemType}|{item.RegistryKeyPath ?? item.Path}|{item.ValueName}|{item.RegistryView}";
+                if (seen.Add(dedupKey))
+                {
+                    leftoverVm.Items.Add(item);
+                }
             }
         }
 
